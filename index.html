@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>MPR121 Touch Animation</title>
+  <style>
+    body {
+      font-family: Arial;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 50px;
+    }
+    #connectBtn {
+      padding: 10px 20px;
+      font-size: 18px;
+      cursor: pointer;
+      margin-bottom: 40px;
+    }
+    #ball {
+      width: 120px;
+      height: 120px;
+      background: rgb(100,150,255);
+      border-radius: 50%;
+      transition: 0.2s ease;
+    }
+    .active {
+      transform: scale(1.4);
+      background: rgb(255,80,80);
+    }
+  </style>
+</head>
+
+<body>
+
+  <button id="connectBtn">Connect Arduino</button>
+
+  <div id="ball"></div>
+
+  <script>
+    let port, reader;
+
+    document.getElementById("connectBtn").onclick = async () => {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 9600 });
+
+        const decoder = new TextDecoderStream();
+        port.readable.pipeTo(decoder.writable);
+        reader = decoder.readable.getReader();
+
+        readSerial();
+      } catch (err) {
+        alert("打开串口失败：" + err);
+      }
+    };
+
+    async function readSerial() {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+
+        let msg = value.trim();
+        console.log("收到：", msg);
+
+        // 触摸 0 → 播放动画
+        if (msg === "touch_0") {
+          document.getElementById("ball").classList.add("active");
+        }
+
+        // 松开 0 → 取消动画
+        if (msg === "release_0") {
+          document.getElementById("ball").classList.remove("active");
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>
